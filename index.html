@@ -1,2 +1,266 @@
+
 <!DOCTYPE html>
-</html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>SHADOW BLADE</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;overflow:hidden;background:#080b12;font-family:Arial;color:white}
+#hud{position:absolute;top:12px;left:12px;z-index:2}
+#hud h2{color:#35baff;text-shadow:0 0 12px #168dff;margin:0 0 8px}
+#life{width:155px;height:12px;background:#333;border:1px solid #aaa}
+#life div{height:100%;width:100%;background:#18bfff}
+#level{font-size:13px;margin-top:6px}
+#controls{position:absolute;bottom:22px;left:0;right:0;z-index:3;display:flex;justify-content:space-between;padding:0 18px;pointer-events:none}
+.group{display:flex;gap:9px;align-items:end}
+button{pointer-events:auto;border:1px solid #39baff;background:#101d30dd;color:white;border-radius:15px;width:58px;height:58px;font-size:22px;font-weight:bold;touch-action:none}
+button:active{background:#087bc0}
+#attack{width:75px;height:75px;border-color:#39baff;background:#123b5ddd}
+#hint{position:absolute;bottom:110px;width:100%;text-align:center;color:#a8cde5;font-size:12px;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="hud">
+<h2>SHADOW BLADE</h2>
+<div id="life"><div id="lifebar"></div></div>
+<div id="level">NÍVEL 1 | ONDA 1</div>
+</div>
+<div id="hint">Explore a arena e enfrente os inimigos!</div>
+<div id="controls">
+<div class="group">
+<button id="left">◀</button>
+<button id="right">▶</button>
+<button id="forward">▲</button>
+<button id="back">▼</button>
+</div>
+<div class="group">
+<button id="jump">⬆</button>
+<button id="attack">⚔</button>
+</div>
+</div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x080d19);
+scene.fog=new THREE.Fog(0x080d19,18,65);
+
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,150);
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0x9bbcff,0x17101c,2));
+const light=new THREE.DirectionalLight(0xffffff,2);
+light.position.set(5,12,7);
+scene.add(light);
+
+const floor=new THREE.Mesh(
+new THREE.PlaneGeometry(100,100),
+new THREE.MeshStandardMaterial({color:0x242936,roughness:1})
+);
+floor.rotation.x=-Math.PI/2;
+floor.position.y=-.05;
+scene.add(floor);
+
+const grid=new THREE.GridHelper(100,50,0x243e60,0x202b3c);
+grid.position.y=.01;
+scene.add(grid);
+
+function box(w,h,d,color,x,y,z,parent=scene){
+const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color,roughness:.75}));
+m.position.set(x,y,z);
+parent.add(m);
+return m;
+}
+
+// Ruínas da cidade
+for(let i=0;i<32;i++){
+let x=(Math.random()-.5)*65;
+let z=(Math.random()-.5)*65;
+if(Math.abs(x)<7&&Math.abs(z)<7)continue;
+let h=2+Math.random()*8;
+let building=box(2+Math.random()*3,h,2+Math.random()*3,0x171d2a,x,h/2,z);
+building.rotation.y=Math.random();
+}
+
+// Herói
+const hero=new THREE.Group();
+scene.add(hero);
+
+const black=0x101522,armor=0x252e40,blue=0x16aaff;
+const body=box(.85,1.15,.48,black,0,1.65,0,hero);
+box(.95,.35,.55,armor,0,2.1,0,hero);
+const head=new THREE.Group();
+head.position.set(0,2.65,0);
+hero.add(head);
+box(.48,.58,.45,0xd2a17e,0,0,0,head);
+box(.55,.25,.52,0x090d16,0,.32,0,head);
+box(.15,.06,.04,blue,-.12,.04,.24,head);
+box(.15,.06,.04,blue,.12,.04,.24,head);
+
+// Cabelo
+box(.62,.22,.55,0x080b13,0,.48,-.02,head);
+box(.18,.3,.25,0x080b13,-.23,.35,-.12,head);
+box(.18,.3,.25,0x080b13,.23,.35,-.12,head);
+
+// Braços e pernas
+const leftArm=new THREE.Group();
+leftArm.position.set(-.55,2.05,0);
+hero.add(leftArm);
+box(.27,.85,.3,armor,0,-.4,0,leftArm);
+box(.31,.35,.33,black,0,-.82,0,leftArm);
+
+const rightArm=new THREE.Group();
+rightArm.position.set(.55,2.05,0);
+hero.add(rightArm);
+box(.27,.85,.3,armor,0,-.4,0,rightArm);
+box(.31,.35,.33,black,0,-.82,0,rightArm);
+
+const legs=[];
+for(let x of [-.23,.23]){
+const leg=new THREE.Group();
+leg.position.set(x,1.1,0);
+hero.add(leg);
+box(.32,.8,.36,black,0,-.35,0,leg);
+box(.38,.2,.52,armor,0,-.78,.08,leg);
+legs.push(leg);
+}
+
+// Capa
+const cape=box(.85,1.45,.12,0x090d19,0,1.85,-.4,hero);
+cape.rotation.x=-.12;
+
+// Espada azul
+const sword=new THREE.Group();
+sword.position.set(.68,1.35,.1);
+sword.rotation.z=-.3;
+hero.add(sword);
+box(.12,.55,.12,0x18243a,0,-.15,0,sword);
+const blade=box(.12,1.15,.12,blue,0,.65,0,sword);
+blade.material.emissive=new THREE.Color(0x087dff);
+blade.material.emissiveIntensity=1.5;
+box(.48,.12,.16,0x70cfff,0,.12,0,sword);
+
+// Inimigos
+const enemies=[];
+function makeEnemy(x,z){
+const e=new THREE.Group();
+e.position.set(x,0,z);
+scene.add(e);
+box(.7,1.1,.5,0x40151d,0,1.4,0,e);
+box(.55,.55,.5,0x180d16,0,2.2,0,e);
+box(.12,.07,.05,0xff2424,-.13,2.2,.25,e);
+box(.12,.07,.05,0xff2424,.13,2.2,.25,e);
+box(.25,.75,.3,0x32121a,-.25,.55,0,e);
+box(.25,.75,.3,0x32121a,.25,.55,0,e);
+e.userData.hp=3;
+enemies.push(e);
+}
+for(let i=0;i<4;i++)makeEnemy((Math.random()-.5)*15,(Math.random()-.5)*15);
+
+const keys={};
+function bind(id,key){
+const b=document.getElementById(id);
+b.addEventListener('pointerdown',e=>{e.preventDefault();keys[key]=true;b.setPointerCapture(e.pointerId)});
+b.addEventListener('pointerup',()=>keys[key]=false);
+b.addEventListener('pointercancel',()=>keys[key]=false);
+}
+bind('left','left');bind('right','right');
+bind('forward','forward');bind('back','back');
+
+let jumping=false,vy=0,attacking=false,attackTime=0;
+document.getElementById('jump').addEventListener('pointerdown',()=>{
+if(!jumping){jumping=true;vy=.19}
+});
+document.getElementById('attack').addEventListener('pointerdown',()=>{
+if(!attacking){attacking=true;attackTime=0}
+});
+
+let kills=0;
+const clock=new THREE.Clock();
+
+function animate(){
+requestAnimationFrame(animate);
+const dt=Math.min(clock.getDelta(),.04);
+const speed=5*dt;
+let moving=false;
+
+if(keys.forward){hero.position.z-=speed;moving=true}
+if(keys.back){hero.position.z+=speed;moving=true}
+if(keys.left){hero.position.x-=speed;hero.rotation.y=-Math.PI/2;moving=true}
+if(keys.right){hero.position.x+=speed;hero.rotation.y=Math.PI/2;moving=true}
+
+if(moving){
+legs[0].rotation.x=Math.sin(performance.now()*.012)*.6;
+legs[1].rotation.x=-legs[0].rotation.x;
+}else{
+legs.forEach(l=>l.rotation.x=0);
+}
+
+if(jumping){
+hero.position.y+=vy;
+vy-=.009;
+if(hero.position.y<=0){hero.position.y=0;jumping=false;vy=0}
+}
+
+if(attacking){
+attackTime+=dt;
+rightArm.rotation.x=-Math.sin(attackTime*13)*1.4;
+sword.rotation.x=-Math.sin(attackTime*13)*.8;
+if(attackTime>.45){
+attacking=false;
+rightArm.rotation.x=0;
+sword.rotation.x=0;
+for(let i=enemies.length-1;i>=0;i--){
+if(enemies[i].position.distanceTo(hero.position)<3){
+enemies[i].userData.hp--;
+if(enemies[i].userData.hp<=0){
+scene.remove(enemies[i]);
+enemies.splice(i,1);
+kills++;
+document.getElementById('level').textContent='NÍVEL '+(1+Math.floor(kills/5))+' | ABATES '+kills;
+if(enemies.length===0){
+for(let j=0;j<4;j++)makeEnemy((Math.random()-.5)*15,(Math.random()-.5)*15);
+document.getElementById('level').textContent='NÍVEL '+(1+Math.floor(kills/5))+' | NOVA ONDA!';
+}
+}
+}
+}
+}
+}
+
+// Inimigos aproximam-se do herói
+enemies.forEach(e=>{
+const dx=hero.position.x-e.position.x;
+const dz=hero.position.z-e.position.z;
+const dist=Math.hypot(dx,dz);
+if(dist>1.7){
+e.position.x+=dx/dist*dt*.7;
+e.position.z+=dz/dist*dt*.7;
+e.rotation.y=Math.atan2(dx,dz);
+}
+});
+
+// Câmera acompanha o herói
+const target=new THREE.Vector3(hero.position.x,hero.position.y+3,hero.position.z+7);
+camera.position.lerp(target,.08);
+camera.lookAt(hero.position.x,hero.position.y+1.5,hero.position.z);
+
+renderer.render(scene,camera);
+}
+animate();
+
+addEventListener('resize',()=>{
+camera.aspect=innerWidth/innerHeight;
+camera.updateProjectionMatrix();
+renderer.setSize(innerWidth,innerHeight);
+});
+</script>
+</body>
+  </html>
+  
